@@ -43,7 +43,14 @@ export default function Home() {
   }, {});
 
   const formatTime = (date) => {
-    return date.toTimeString().slice(0, 5);
+    return date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+  };
+
+  const getDuration = (start, end) => {
+    const diff = end - start;
+    const hours = Math.floor(diff / (1000 * 60 * 60));
+    const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+    return `${hours}h ${minutes}m`;
   };
 
   return (
@@ -56,7 +63,7 @@ export default function Home() {
             <h2>{day}</h2>
             {acts.map(act => (
               <div key={act.id} style={{ display: 'flex', alignItems: 'center', margin: '10px 0' }}>
-                <span>{formatTime(act.startTime)}</span>
+                <span title={act.startTime.toLocaleString()}>{formatTime(act.startTime)}{act.endTime && ` ${formatTime(act.endTime)}`}</span>
                 <input
                   type="text"
                   value={act.name}
@@ -64,14 +71,16 @@ export default function Home() {
                   style={{ margin: '0 10px', border: 'none', background: 'transparent' }}
                   onFocus={(e) => e.target.select()}
                 />
-                <button onClick={() => setMenuOpen(menuOpen === act.id ? null : act.id)}>...</button>
-                {menuOpen === act.id && (
-                  <div style={{ position: 'absolute', background: 'white', border: '1px solid black', padding: '5px' }}>
-                    <button onClick={() => deleteActivity(act.id)}>Delete</button>
-                  </div>
-                )}
+                {act.endTime && <span> ({getDuration(act.startTime, act.endTime)})</span>}
+                <div style={{ position: 'relative', marginLeft: '10px' }}>
+                  <button onClick={() => setMenuOpen(menuOpen === act.id ? null : act.id)}>...</button>
+                  {menuOpen === act.id && (
+                    <div style={{ position: 'absolute', top: '-35px', right: '0', background: 'white', border: '1px solid black', padding: '5px', zIndex: 1 }}>
+                      <button onClick={() => deleteActivity(act.id)}>Delete</button>
+                    </div>
+                  )}
+                </div>
                 {!act.endTime && <button onClick={() => finishActivity(act.id)}>Finish</button>}
-                {act.endTime && <span> - {formatTime(act.endTime)}</span>}
               </div>
             ))}
           </div>
