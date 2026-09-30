@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useSyncExternalStore } from "react";
 
 type Activity = {
   id: string;
@@ -9,64 +9,81 @@ type Activity = {
   endTime?: Date;
 };
 
+const dateFormatter = new Intl.DateTimeFormat("en-US", {
+  weekday: "long",
+  year: "numeric",
+  month: "long",
+  day: "numeric",
+});
+
+const timeFormatter = new Intl.DateTimeFormat("en-US", {
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: true,
+});
+
+// The date is read once after hydration and has no subscription source.
+const subscribeToDateChanges = () => () => {};
+const getCurrentDate = () => dateFormatter.format(new Date());
+// An empty server snapshot avoids rendering a server-time-zone-specific date.
+const getServerDate = () => "";
+const formatTime = (date: Date) => timeFormatter.format(date);
+
 export default function LandingPage() {
-  const [currentDate, setCurrentDate] = useState<string>("");
+  const currentDate = useSyncExternalStore(
+    subscribeToDateChanges,
+    getCurrentDate,
+    getServerDate
+  );
   const [activities, setActivities] = useState<Activity[]>([]);
 
-  useEffect(() => {
-    const now = new Date();
-    setCurrentDate(
-      now.toLocaleDateString("en-US", {
-        weekday: "long",
-        year: "numeric",
-        month: "long",
-        day: "numeric",
-      })
-    );
-  }, []);
-
-  const formatTime = (date: Date) => {
-    return date.toLocaleTimeString("en-US", {
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: true,
-    });
-  };
-
+  /**
+   * Ends any running activity and starts a new one at the same instant.
+   * The functional update applies the transition to the latest activity list.
+   */
   const handleStartActivity = () => {
     const now = new Date();
-    setActivities((prev) => {
-      // Stop the currently running activity, if any
-      const updated = prev.map((act) => {
-        if (!act.endTime) {
-          return { ...act, endTime: now };
-        }
-        return act;
-      });
+    const newActivity: Activity = {
+      id: crypto.randomUUID(),
+      name: "",
+      startTime: now,
+    };
 
-      // Add the new activity
-      return [
-        {
-          id: Date.now().toString(36) + Math.random().toString(36).substring(2),
-          name: "", // Empty to show placeholder
-          startTime: now,
-        },
-        ...updated,
-      ];
+    setActivities((prev) => {
+      const completedActivities = prev.map((activity) =>
+        activity.endTime ? activity : { ...activity, endTime: now }
+      );
+
+      return [newActivity, ...completedActivities];
     });
   };
 
+  /**
+   * Marks the selected activity as complete at the current time.
+   *
+   * @param id - ID of the activity to stop.
+   */
   const handleStopActivity = (id: string) => {
+    const endTime = new Date();
+
     setActivities((prev) =>
-      prev.map((act) =>
-        act.id === id ? { ...act, endTime: new Date() } : act
+      prev.map((activity) =>
+        activity.id === id ? { ...activity, endTime } : activity
       )
     );
   };
 
+  /**
+   * Updates an activity name without changing its timing information.
+   *
+   * @param id - ID of the activity to rename.
+   * @param newName - Replacement name entered by the user.
+   */
   const handleUpdateActivityName = (id: string, newName: string) => {
     setActivities((prev) =>
-      prev.map((act) => (act.id === id ? { ...act, name: newName } : act))
+      prev.map((activity) =>
+        activity.id === id ? { ...activity, name: newName } : activity
+      )
     );
   };
 
