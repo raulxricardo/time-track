@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
+import AppHeader from "./components/AppHeader";
 
 type Activity = {
   id: string;
@@ -88,8 +89,9 @@ export default function LandingPage() {
   };
 
   return (
-    <main className="min-h-screen bg-zinc-50 text-zinc-900 flex flex-col items-center p-8 font-sans">
-      <div className="w-full max-w-2xl mt-16 md:mt-24 flex flex-col items-center">
+    <main className="min-h-screen bg-zinc-50 text-zinc-900 flex flex-col items-center px-5 py-6 font-sans sm:px-8">
+      <AppHeader />
+      <div className="w-full max-w-2xl mt-12 md:mt-16 flex flex-col items-center">
         
         {/* Header */}
         <div className="text-center mb-12">
